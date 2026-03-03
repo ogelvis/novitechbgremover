@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#B81C1C"/>
+<meta name="description" content="Remove image backgrounds instantly with AI — free, fast, high quality."/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Novitech"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192x192.png"/>
+<title>Novitech — Background Remover</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red: #B81C1C;
+    --red-dark: #8A1010;
+    --red-deep: #5C0A0A;
+    --red-glow: rgba(184,28,28,0.35);
+    --red-faint: rgba(184,28,28,0.08);
+    --bg: #0D0D0D;
+    --surface: #141414;
+    --surface2: #1A1A1A;
+    --border: rgba(255,255,255,0.06);
+    --text: #F0EDED;
+    --muted: #7A6E6E;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 10%, rgba(184,28,28,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 10% 80%, rgba(184,28,28,0.07) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* NAV */
+  nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: var(--red);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 18px var(--red-glow);
+    flex-shrink: 0;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .nav-badge {
+    font-size: 0.68rem;
+    font-weight: 500;
+    background: var(--red-faint);
+    border: 1px solid rgba(184,28,28,0.3);
+    color: #D97070;
+    padding: 4px 10px;
+    border-radius: 100px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  /* INSTALL BANNER */
+  #installBanner {
+    display: none;
+    position: relative;
+    z-index: 10;
+    background: linear-gradient(135deg, rgba(184,28,28,0.15), rgba(184,28,28,0.05));
+    border-bottom: 1px solid rgba(184,28,28,0.2);
+    padding: 12px 24px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  #installBanner.visible { display: flex; animation: fadeUp 0.4s ease; }
+
+  .install-text { font-size: 0.82rem; color: var(--text); }
+  .install-text strong { color: #D97070; }
+
+  .install-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+  .btn-install {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 12px var(--red-glow);
+  }
+
+  .btn-dismiss {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 48px 24px 28px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 16px;
+  }
+
+  .hero-tag::before, .hero-tag::after {
+    content: '';
+    display: block;
+    width: 20px;
+    height: 1px;
+    background: var(--red);
+    opacity: 0.6;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.9rem, 6vw, 3.8rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: 14px;
+  }
+
+  h1 span { color: var(--red); }
+
+  .hero-sub {
+    font-size: 0.92rem;
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 380px;
+    margin: 0 auto 36px;
+    line-height: 1.7;
+  }
+
+  /* API KEY INPUT */
+  .api-section {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 16px;
+  }
+
+  .api-row {
+    display: flex;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    align-items: center;
+  }
+
+  .api-row label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .api-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Sans', monospace;
+    font-size: 0.82rem;
+    min-width: 0;
+  }
+
+  .api-row input::placeholder { color: var(--muted); }
+
+  .api-link {
+    font-size: 0.72rem;
+    color: var(--red);
+    text-decoration: none;
+    white-space: nowrap;
+    opacity: 0.8;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-container {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  .drop-zone {
+    background: var(--surface);
+    border: 2px dashed rgba(184,28,28,0.4);
+    border-radius: 20px;
+    padding: 50px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--red-faint);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover, .drop-zone:active {
+    border-color: var(--red);
+    box-shadow: 0 0 40px rgba(184,28,28,0.15), inset 0 0 40px rgba(184,28,28,0.04);
+  }
+
+  .drop-zone:hover::before, .drop-zone.dragover::before { opacity: 1; }
+
+  .upload-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    transition: all 0.25s;
+  }
+
+  .drop-zone:hover .upload-icon {
+    background: rgba(184,28,28,0.15);
+    border-color: rgba(184,28,28,0.4);
+    box-shadow: 0 0 20px var(--red-glow);
+  }
+
+  .upload-icon svg { width: 26px; height: 26px; stroke: var(--red); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .drop-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+  .drop-sub { font-size: 0.82rem; color: var(--muted); }
+  .drop-sub span { color: var(--red); }
+
+  input[type="file"] { display: none; }
+
+  /* RESULT */
+  .result-area { display: none; gap: 16px; margin-top: 20px; animation: fadeUp 0.4s ease; }
+  .result-area.show { display: flex; flex-direction: column; }
+
+  .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .preview-card-label {
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .preview-card img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: contain;
+    display: block;
+    padding: 10px;
+  }
+
+  .preview-card.result-card img {
+    background: repeating-conic-gradient(#222 0% 25%, #1a1a1a 0% 50%) 0 0 / 16px 16px;
+  }
+
+  .actions { display: flex; gap: 10px; }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 15px 20px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 24px rgba(184,28,28,0.4);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-primary:hover { background: #CC2222; box-shadow: 0 4px 32px rgba(184,28,28,0.6); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 15px 18px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-secondary:hover { border-color: rgba(184,28,28,0.4); background: var(--red-faint); }
+
+  /* PROCESSING */
+  .processing { display: none; flex-direction: column; align-items: center; padding: 40px; gap: 14px; animation: fadeUp 0.3s ease; }
+  .processing.show { display: flex; }
+
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3px solid var(--surface2);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    box-shadow: 0 0 20px var(--red-glow);
+  }
+
+  .processing-text { font-size: 0.85rem; color: var(--muted); font-weight: 300; }
+  .processing-label { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; }
+
+  /* ERROR */
+  .error-msg { display: none; background: rgba(184,28,28,0.08); border: 1px solid rgba(184,28,28,0.25); border-radius: 12px; padding: 14px 18px; color: #D97070; font-size: 0.83rem; margin-top: 14px; text-align: center; }
+  .error-msg.show { display: block; animation: fadeUp 0.3s ease; }
+
+  /* FEATURES */
+  .features {
+    position: relative;
+    z-index: 1;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .feat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    transition: border-color 0.25s;
+  }
+
+  .feat:hover { border-color: rgba(184,28,28,0.3); }
+
+  .feat-icon { width: 36px; height: 36px; background: var(--red-faint); border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .feat-icon svg { width: 18px; height: 18px; stroke: var(--red); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .feat h3 { font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 700; margin-bottom: 6px; }
+  .feat p { font-size: 0.74rem; color: var(--muted); line-height: 1.6; }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  footer p { font-size: 0.72rem; color: var(--muted); }
+  footer span { color: var(--red); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: calc(24px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 0.82rem;
+    color: var(--text);
+    z-index: 100;
+    white-space: nowrap;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ANIMATIONS */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  nav, .hero, .api-section, .upload-container, .features { animation: fadeUp 0.6s ease both; }
+  nav { animation-delay: 0s; }
+  .hero { animation-delay: 0.08s; }
+  .api-section { animation-delay: 0.14s; }
+  .upload-container { animation-delay: 0.2s; }
+  .features { animation-delay: 0.28s; }
+
+  @media (max-width: 480px) {
+    .features { grid-template-columns: 1fr 1fr; }
+    .feat:last-child { grid-column: span 2; }
+    footer { flex-direction: column; text-align: center; }
+    .preview-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 340px) {
+    .features { grid-template-columns: 1fr; }
+    .feat:last-child { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <p class="install-text"><strong>Install Novitech</strong> — Add to your home screen for quick access</p>
+  <div class="install-actions">
+    <button class="btn-install" id="installBtn">Install</button>
+    <button class="btn-dismiss" id="dismissBtn">✕</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="#">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    Novitech
+  </a>
+  <span class="nav-badge">Background Remover</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">AI-Powered Tool</div>
+  <h1>Remove Backgrounds<br><span>Instantly.</span></h1>
+  <p class="hero-sub">Upload any image and get a clean, high-quality cutout in seconds. No watermarks.</p>
+</section>
+
+<!-- API KEY -->
+<div class="api-section">
+  <div class="api-row">
+    <label>API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="UkdwgYrrwCqEJisTBtunq6gW" autocomplete="off" spellcheck="false"/>
+    <a class="api-link" href="https://www.remove.bg/api" target="_blank">Get key ↗</a>
+  </div>
+</div>
+
+<!-- UPLOAD -->
+<div class="upload-container">
+
+  <div class="drop-zone" id="dropZone">
+    <div class="upload-icon">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </div>
+    <p class="drop-title">Tap or drop your image</p>
+    <p class="drop-sub">PNG, JPG, WEBP — up to 25MB</p>
+    <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/jpg"/>
+  </div>
+
+  <div class="error-msg" id="errorMsg"></div>
+
+  <div class="processing" id="processing">
+    <div class="spinner"></div>
+    <p class="processing-label">Removing background…</p>
+    <p class="processing-text">This may take a few seconds</p>
+  </div>
+
+  <div class="result-area" id="resultArea">
+    <div class="preview-grid">
+      <div class="preview-card">
+        <div class="preview-card-label">Original</div>
+        <img id="originalImg" src="" alt="Original"/>
+      </div>
+      <div class="preview-card result-card">
+        <div class="preview-card-label">Background Removed</div>
+        <img id="resultImg" src="" alt="Result"/>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn-primary" id="downloadBtn">⬇ Download PNG</button>
+      <button class="btn-secondary" id="resetBtn">New Image</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- FEATURES -->
+<div class="features">
+  <div class="feat">
+    <div class="feat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+    <h3>Instant</h3>
+    <p>Results in seconds, no queues.</p>
+  </div>
+  <div class="feat">
+    <div class="feat-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+    <h3>High Quality</h3>
+    <p>Full-res transparent PNG output.</p>
+  </div>
+  <div class="feat">
+    <div class="feat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg></div>
+    <h3>Private</h3>
+    <p>Images are never stored or shared.</p>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 <span>Novitech</span>. All rights reserved.</p>
+  <p>Powered by <span>remove.bg</span></p>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ─── Service Worker ───────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  // ─── Install Prompt ───────────────────────────────────────────
+  let deferredPrompt = null;
+  const installBanner = document.getElementById('installBanner');
+  const installBtn    = document.getElementById('installBtn');
+  const dismissBtn    = document.getElementById('dismissBtn');
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBanner.classList.add('visible');
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBanner.classList.remove('visible');
+    if (outcome === 'accepted') showToast('✓ Novitech installed!');
+  });
+
+  dismissBtn.addEventListener('click', () => installBanner.classList.remove('visible'));
+
+  window.addEventListener('appinstalled', () => {
+    installBanner.classList.remove('visible');
+    showToast('✓ App installed successfully!');
+  });
+
+  // ─── Toast ────────────────────────────────────────────────────
+  function showToast(msg, duration = 2800) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  // ─── API Key persistence ──────────────────────────────────────
+  const apiInput = document.getElementById('apiKeyInput');
+  const savedKey = sessionStorage.getItem('nv_key');
+  if (savedKey) apiInput.value = savedKey;
+  apiInput.addEventListener('input', () => sessionStorage.setItem('nv_key', apiInput.value.trim()));
+
+  // ─── Upload / DnD ─────────────────────────────────────────────
+  const dropZone    = document.getElementById('dropZone');
+  const fileInput   = document.getElementById('fileInput');
+  const processing  = document.getElementById('processing');
+  const resultArea  = document.getElementById('resultArea');
+  const originalImg = document.getElementById('originalImg');
+  const resultImg   = document.getElementById('resultImg');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resetBtn    = document.getElementById('resetBtn');
+  const errorMsg    = document.getElementById('errorMsg');
+
+  let resultBlob = null;
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) processFile(fileInput.files[0]);
+  });
+
+  async function processFile(file) {
+    if (!file.type.startsWith('image/')) { showError('Please upload a valid image file (PNG, JPG, WEBP).'); return; }
+
+    const key = apiInput.value.trim();
+    if (!key) { showError('Please enter your remove.bg API key first. Get a free one at remove.bg/api'); return; }
+
+    // Show original
+    const reader = new FileReader();
+    reader.onload = e => { originalImg.src = e.target.result; };
+    reader.readAsDataURL(file);
+
+    hideError();
+    resultArea.classList.remove('show');
+    processing.classList.add('show');
+    dropZone.style.display = 'none';
+
+    try {
+      const formData = new FormData();
+      formData.append('image_file', file);
+      formData.append('size', 'auto');
+
+      const response = await fetch('https://api.remove.bg/v1.0/removebg', {
+        method: 'POST',
+        headers: { 'X-Api-Key': key },
+        body: formData
+      });
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        const msg = err?.errors?.[0]?.title || '';
+        if (response.status === 401 || response.status === 403) throw new Error('Invalid API key. Double-check your key at remove.bg');
+        if (response.status === 402) throw new Error('API credits exhausted. Top up your remove.bg account.');
+        throw new Error(msg || `Server error (${response.status})`);
+      }
+
+      resultBlob = await response.blob();
+      resultImg.src = URL.createObjectURL(resultBlob);
+
+      processing.classList.remove('show');
+      resultArea.classList.add('show');
+      showToast('✓ Background removed!');
+
+    } catch (err) {
+      processing.classList.remove('show');
+      dropZone.style.display = '';
+      showError(err.message);
+    }
+  }
+
+  downloadBtn.addEventListener('click', () => {
+    if (!resultBlob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(resultBlob);
+    a.download = 'novitech-bg-removed.png';
+    a.click();
+    showToast('⬇ Downloading…');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    resultArea.classList.remove('show');
+    resultBlob = null;
+    fileInput.value = '';
+    dropZone.style.display = '';
+    hideError();
+  });
+
+  function showError(msg) { errorMsg.textContent = '⚠ ' + msg; errorMsg.classList.add('show'); }
+  function hideError()    { errorMsg.classList.remove('show'); }
+</script>
+</body>
+</html>
